@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020617">
+<title>LEAD OR FOLD</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } };</script>
+<style>
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  body { background: radial-gradient(ellipse at top, #1e1b4b 0%, #0b1020 50%, #020617 100%) fixed; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+  .rise { animation: rise .45s ease-out both }
+  @keyframes pop { 0% { transform: scale(.4); opacity: 0 } 70% { transform: scale(1.1); opacity: 1 } 100% { transform: scale(1) } }
+  .pop { animation: pop .5s cubic-bezier(.2, .9, .3, 1.3) both }
+  .tap { transition: transform .08s, filter .15s; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+  .tap:active { transform: scale(.96); filter: brightness(1.15) }
+</style>
+</head>
+<body class="text-white font-sans antialiased">
+<div class="max-w-md mx-auto h-[100dvh] flex flex-col px-4 pt-3 pb-4 overflow-hidden" style="padding-bottom:max(1rem,env(safe-area-inset-bottom))">
+  <header class="flex items-center justify-between h-9 shrink-0">
+    <div class="text-lg font-black tracking-tight">LEAD <span class="text-amber-400">OR</span> FOLD</div>
+    <div class="flex items-center gap-2">
+      <span id="scorePill" class="hidden text-sm font-black px-3 py-1 rounded-full bg-white/10 tabular-nums"></span>
+      <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-slate-600" title="connection"></span>
+    </div>
+  </header>
+  <main id="view" class="flex-1 min-h-0 flex flex-col overflow-y-auto"></main>
+</div>
+
+<script>
+(() => {
+  // ------------------------------------------------------------------ i18n
+  // The host picks the language; phones follow it. Scenario text comes from the server.
+  const I18N = {
+    en: {
+      tagline: 'Make the call. Build trust.<br>Every choice counts.', nickname: 'Your nickname', join: 'Join',
+      noSignup: 'No signup. Everyone starts with 100 Trust Points.', needName: 'Please enter a nickname.',
+      kicked: 'You were removed by the host. Join again with a new name.', connecting: 'Connecting…',
+      pts: '{n} pts', youreIn: "You're in, {name}!", watch: 'Watch the big screen.', trustPoints: 'Trust points',
+      waitHost: 'Waiting for the host to start…', notMe: 'Not {name}? Change name',
+      scenario: 'Scenario {n}/{total}', secs: '{n}s', left: 'LEFT', right: 'RIGHT',
+      locked: 'Locked in!', waitOthers: 'Waiting for others…', getReady: '⏳ Get ready… read both options ({n}s)',
+      thanks: 'Thanks!', watchResults: 'Watch the class results on the big screen.', yourArchetype: 'Your archetype:',
+      finalReflection: '🪞 Final reflection', noAnswer: '⏳ No answer', youChose: 'You chose {side}',
+      votingClosed: 'Voting closed.<br>Discussion time!', lookScreen: 'Look at the big screen.<br>Be ready to explain your choice.',
+      lateJoin: 'You joined after this round started.', strong: 'Transformative choice!', speedBonus: ' (+{n} speed bonus)',
+      weak: 'Reactive choice. See the insight on the screen.', none: 'Indecision penalty: no answer in time.',
+      streak: '🔥 {n} in a row!', score: 'Score', rank: 'Rank', readInsight: 'Read the insight on the big screen.',
+      finalResults: 'Final results', of: 'of {total}', trustPointsCap: 'Trust Points', transformative: '{n}/{total} transformative',
+      bestStreak: ' · best 🔥 {n}', archetypeLabel: 'Your leadership archetype', reflectQ: '🪞 Which scenario made you change your mind?',
+    },
+    tr: {
+      tagline: 'Kararı ver. Güven kazan.<br>Her seçim önemli.', nickname: 'Takma adın', join: 'Katıl',
+      noSignup: 'Kayıt yok. Herkes 100 Güven Puanı ile başlar.', needName: 'Lütfen bir takma ad gir.',
+      kicked: 'Öğretmen seni oyundan çıkardı. Yeni bir adla tekrar katıl.', connecting: 'Bağlanıyor…',
+      pts: '{n} puan', youreIn: 'Oyundasın, {name}!', watch: 'Büyük ekrana bak.', trustPoints: 'Güven puanı',
+      waitHost: 'Öğretmenin oyunu başlatması bekleniyor…', notMe: '{name} değil misin? Adını değiştir',
+      scenario: 'Senaryo {n}/{total}', secs: '{n} sn', left: 'SOL', right: 'SAĞ',
+      locked: 'Cevabın kilitlendi!', waitOthers: 'Diğerleri bekleniyor…', getReady: '⏳ Hazır ol… iki seçeneği de oku ({n} sn)',
+      thanks: 'Teşekkürler!', watchResults: 'Sınıfın sonuçlarını büyük ekranda izle.', yourArchetype: 'Arketipin:',
+      finalReflection: '🪞 Final değerlendirmesi', noAnswer: '⏳ Cevap yok', youChose: 'Seçimin: {side}',
+      votingClosed: 'Oylama kapandı.<br>Tartışma zamanı!', lookScreen: 'Büyük ekrana bak.<br>Seçimini açıklamaya hazır ol.',
+      lateJoin: 'Bu tur başladıktan sonra katıldın.', strong: 'Dönüştürücü seçim!', speedBonus: ' (+{n} hız bonusu)',
+      weak: 'Tepkisel seçim. Ekrandaki içgörüye bak.', none: 'Kararsızlık cezası: zamanında cevap vermedin.',
+      streak: '🔥 Üst üste {n}!', score: 'Puan', rank: 'Sıra', readInsight: 'İçgörüyü büyük ekranda oku.',
+      finalResults: 'Final sonuçları', of: '/ {total}', trustPointsCap: 'Güven Puanı', transformative: '{n}/{total} dönüştürücü',
+      bestStreak: ' · en iyi seri 🔥 {n}', archetypeLabel: 'Liderlik arketipin', reflectQ: '🪞 Hangi senaryo fikrini değiştirdi?',
+    },
+  };
+  let lang = localStorage.getItem('lof_lang') || 'en';
+  const t = (k, v = {}) => String((I18N[lang] || I18N.en)[k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+  function setLang(l) {
+    if (!I18N[l] || l === lang) return false;
+    lang = l; localStorage.setItem('lof_lang', l); document.documentElement.lang = l;
+    return true;
+  }
+  document.documentElement.lang = lang;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch { } };
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+
+  let pid = localStorage.getItem('lof_pid');
+  if (!pid) { pid = newId(); localStorage.setItem('lof_pid', pid); }
+  let name = localStorage.getItem('lof_name') || '';
+  let S = null, ws = null, retry = 0, reconnectTimer = null, lastMsg = 0, pongTimer = null;
+  let pending = null;          // optimistic answer {q, side}
+  let localDeadline = 0, lastKey = '', lastPhase = '', joinMsg = '';
+  let reflPending = null;      // optimistic reflection vote index
+
+  // ------------------------------------------------------------------ socket with robust reconnect
+  function setConn(ok) { $('connDot').className = 'w-2.5 h-2.5 rounded-full ' + (ok ? 'bg-emerald-400' : 'bg-red-500 animate-pulse'); }
+
+  function connect() {
+    clearTimeout(reconnectTimer);
+    if (!name) return;
+    if (ws && ws.readyState <= 1) return;
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const sock = new WebSocket(`${proto}://${location.host}/ws/player`);
+    ws = sock;
+    sock.onopen = () => { retry = 0; lastMsg = Date.now(); sock.send(JSON.stringify({ type: 'hello', player_id: pid, name })); };
+    sock.onmessage = (ev) => {
+      lastMsg = Date.now(); clearTimeout(pongTimer);
+      const m = JSON.parse(ev.data);
+      if (m.type === 'welcome') { pid = m.player_id; localStorage.setItem('lof_pid', pid); setConn(true); }
+      else if (m.type === 'state') { setConn(true); onState(m); }
+      else if (m.type === 'need_name') { forget('needName'); }
+      else if (m.type === 'kicked') { forget('kicked'); }
+    };
+    sock.onclose = () => { if (ws === sock) { setConn(false); render(); scheduleReconnect(); } };
+    sock.onerror = () => { try { sock.close(); } catch { } };
+  }
+  function scheduleReconnect() {
+    clearTimeout(reconnectTimer);
+    if (!name) return;
+    reconnectTimer = setTimeout(connect, Math.min(4000, 300 * 2 ** retry++));
+  }
+  function hardReconnect() {
+    if (ws) { const old = ws; ws = null; old.onclose = null; try { old.close(); } catch { } }
+    retry = 0; connect();
+  }
+  function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
+
+  // A locked phone can leave a "zombie" socket that looks open. Probe it on wake.
+  function probe() {
+    if (!name) return;
+    if (!ws || ws.readyState > 1) { hardReconnect(); return; }
+    if (ws.readyState === 1) {
+      send({ type: 'ping' });
+      clearTimeout(pongTimer);
+      pongTimer = setTimeout(hardReconnect, 2500);
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) probe(); });
+  window.addEventListener('pageshow', probe);
+  window.addEventListener('online', probe);
+  window.addEventListener('focus', probe);
+  setInterval(() => {
+    if (ws && ws.readyState === 1) {
+      send({ type: 'ping' });
+      if (Date.now() - lastMsg > 25000) hardReconnect();
+    }
+  }, 10000);
+
+  function forget(msg) {
+    name = ''; S = null; joinMsg = msg || '';
+    localStorage.removeItem('lof_name');
+    pid = newId(); localStorage.setItem('lof_pid', pid);
+    if (ws) { const old = ws; ws = null; old.onclose = null; try { old.close(); } catch { } }
+    $('scorePill').classList.add('hidden');
+    render();
+  }
+
+  // ------------------------------------------------------------------ state
+  function onState(s) {
+    S = s;
+    if (s.lang) setLang(s.lang);
+    if (s.me && s.me.name && s.me.name !== name) { name = s.me.name; localStorage.setItem('lof_name', name); }
+    if (s.phase === 'question' || s.phase === 'reading') localDeadline = performance.now() + s.remaining * 1000;
+    if (pending && (s.phase !== 'question' || s.q_index !== pending.q || s.my_answer)) pending = null;
+    if (reflPending != null && (s.phase !== 'reflection' || (s.reflection && s.reflection.my_vote != null))) reflPending = null;
+    // reading -> question keeps the same screen (buttons just unlock), so no entrance animation
+    const key = (s.phase === 'reading' || s.phase === 'question' ? 'ask' : s.phase) + ':' + s.q_index;
+    if (s.phase !== lastPhase) {
+      if (s.phase === 'question') buzz(60);
+      if (s.phase === 'insight') buzz(s.result && s.result.delta > 0 ? [40, 60, 40] : 120);
+    }
+    render(key !== lastKey);
+    lastKey = key; lastPhase = s.phase;
+  }
+
+  // ------------------------------------------------------------------ views
+  function render(animate = true) {
+    const v = $('view');
+    let html;
+    if (!name) html = viewJoin();
+    else if (!S) html = viewConnecting();
+    else html = ({ lobby: viewLobby, reading: viewQuestion, question: viewQuestion, reveal: viewReveal, insight: viewInsight, final: viewFinal, reflection: viewReflection })[S.phase]();
+    v.innerHTML = `<div class="flex-1 flex flex-col ${animate ? 'rise' : ''}">${html}</div>`;
+    const pill = $('scorePill');
+    if (S && name) { pill.classList.remove('hidden'); pill.textContent = t('pts', { n: S.me.score }); }
+    bind();
+    tick();
+  }
+
+  function viewJoin() {
+    return `
+    <div class="flex-1 flex flex-col justify-center gap-8">
+      <div class="text-center">
+        <div class="text-5xl font-black tracking-tight leading-none">LEAD<br><span class="text-amber-400">OR</span> FOLD</div>
+        <p class="text-slate-400 mt-4 text-lg">${t('tagline')}</p>
+      </div>
+      <form id="joinForm" class="space-y-4" autocomplete="off">
+        <input id="nameInput" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="go"
+          placeholder="${t('nickname')}" value=""
+          class="w-full text-center text-2xl font-bold bg-white/10 rounded-2xl px-4 py-5 ring-1 ring-white/15 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400">
+        <button class="tap w-full bg-amber-400 text-slate-950 font-black text-2xl rounded-2xl py-5 shadow-lg shadow-amber-500/20">${t('join')}</button>
+        ${joinMsg ? `<p class="text-center text-amber-300 text-sm">${esc(t(joinMsg))}</p>` : ''}
+      </form>
+      <p class="text-center text-slate-500 text-sm">${t('noSignup')}</p>
+    </div>`;
+  }
+
+  function viewConnecting() {
+    return `<div class="flex-1 flex flex-col items-center justify-center gap-4 text-slate-300">
+      <div class="w-12 h-12 rounded-full border-4 border-white/15 border-t-amber-400 animate-spin"></div>
+      <div class="text-lg font-semibold">${t('connecting')}</div></div>`;
+  }
+
+  function viewLobby() {
+    return `
+    <div class="flex-1 flex flex-col items-center justify-center text-center gap-6">
+      <div class="text-6xl pop">🎉</div>
+      <div>
+        <div class="text-3xl font-black">${t('youreIn', { name: esc(S.me.name) })}</div>
+        <div class="text-slate-300 text-xl mt-2">${t('watch')}</div>
+      </div>
+      <div class="rounded-3xl bg-white/5 ring-1 ring-white/10 px-10 py-6">
+        <div class="text-xs font-bold uppercase tracking-[.25em] text-slate-400">${t('trustPoints')}</div>
+        <div class="text-6xl font-black tabular-nums text-amber-300">${S.me.score}</div>
+      </div>
+      <p class="text-slate-500 text-sm">${t('waitHost')}</p>
+    </div>
+    <button id="notMe" class="text-slate-500 text-sm underline underline-offset-4 py-2">${t('notMe', { name: esc(S.me.name) })}</button>`;
+  }
+
+  function timerBar() {
+    return `<div class="h-2 rounded-full bg-white/10 overflow-hidden"><div id="tbar" class="h-full bg-emerald-400 rounded-full" style="width:100%"></div></div>`;
+  }
+
+  // Must fit on one 100dvh screen: compact header, buttons share the remaining height.
+  function viewQuestion() {
+    const q = S.question;
+    const reading = S.phase === 'reading';
+    const mine = S.my_answer || (pending && pending.q === S.q_index ? pending.side : null);
+    const head = `
+      <div class="shrink-0">
+        <div class="flex items-center justify-between text-xs font-bold uppercase tracking-[.2em] text-amber-300">
+          <span>${t('scenario', { n: S.q_index + 1, total: S.q_total })}</span><span id="tnum" class="tabular-nums text-white text-base"></span></div>
+        <div class="mt-1.5">${timerBar()}</div>
+        <h1 class="text-xl font-black mt-2.5 leading-tight">${esc(q.title)}</h1>
+        <p class="text-slate-200 mt-1 leading-snug text-[15px]">${esc(q.dilemma)}</p>
+      </div>`;
+    if (mine) {
+      const L = mine === 'left';
+      return `${head}
+      <div class="flex-1 flex flex-col items-center justify-center text-center gap-5">
+        <div class="pop w-24 h-24 rounded-full flex items-center justify-center text-5xl ${L ? 'bg-indigo-500' : 'bg-amber-400 text-orange-950'}">🔒</div>
+        <div class="text-3xl font-black">${t('locked')}</div>
+        <div class="px-4 py-2 rounded-xl font-bold ${L ? 'bg-indigo-500/25 text-indigo-200' : 'bg-amber-400/20 text-amber-200'}">${L ? '◀ ' + t('left') : t('right') + ' ▶'} · ${esc(L ? q.left : q.right)}</div>
+        <div class="text-slate-400">${t('waitOthers')}</div>
+      </div>`;
+    }
+    const lock = reading ? 'disabled aria-disabled="true"' : '';
+    const dim = reading ? 'opacity-45 saturate-50' : 'tap';
+    const optText = 'font-extrabold leading-tight mt-auto text-[clamp(1.05rem,min(6vw,3.3dvh),1.55rem)]';
+    return `${head}
+    ${reading ? `<div class="shrink-0 mt-3 rounded-2xl bg-sky-400/15 ring-1 ring-sky-300/50 py-2.5 text-center font-black text-sky-100 animate-pulse">${t('getReady', { n: `<span id="rnum" class="tabular-nums">${Math.ceil(S.remaining)}</span>` })}</div>` : ''}
+    <div class="flex-1 min-h-0 flex flex-col gap-3 mt-3">
+      <button data-side="left" ${lock} class="${dim} flex-1 min-h-0 overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-500 to-blue-700 shadow-xl shadow-indigo-900/40 p-4 flex flex-col text-left transition">
+        <span class="text-base font-black tracking-[.25em] opacity-90">${reading ? '🔒 ' : ''}◀ ${t('left')}</span>
+        <span class="${optText}">${esc(q.left)}</span>
+      </button>
+      <button data-side="right" ${lock} class="${dim} flex-1 min-h-0 overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 to-orange-600 text-orange-950 shadow-xl shadow-orange-900/40 p-4 flex flex-col text-left transition">
+        <span class="text-base font-black tracking-[.25em] opacity-90">${reading ? '🔒 ' : ''}${t('right')} ▶</span>
+        <span class="${optText}">${esc(q.right)}</span>
+      </button>
+    </div>`;
+  }
+
+  const REFL_COLORS = ['from-emerald-500 to-teal-600', 'from-sky-500 to-indigo-600', 'from-pink-500 to-rose-600', 'from-amber-400 to-orange-500 text-orange-950'];
+
+  function viewReflection() {
+    const r = S.reflection;
+    const mine = r.my_vote != null ? r.my_vote : reflPending;
+    if (mine != null) {
+      return `
+      <div class="flex-1 flex flex-col items-center justify-center text-center gap-5">
+        <div class="pop text-6xl">🙌</div>
+        <div class="text-3xl font-black">${t('thanks')}</div>
+        <div class="px-4 py-3 rounded-2xl bg-gradient-to-br ${REFL_COLORS[mine % REFL_COLORS.length]} font-bold">${esc(r.options[mine])}</div>
+        <p class="text-slate-300">${t('watchResults')}</p>
+        ${S.archetype ? `<p class="text-slate-400 text-sm">${t('yourArchetype')} <b class="text-white">${esc(S.archetype.name)}</b></p>` : ''}
+      </div>`;
+    }
+    return `
+    <div class="shrink-0 text-center">
+      <div class="text-xs font-bold uppercase tracking-[.2em] text-violet-300">${t('finalReflection')}</div>
+      <h1 class="text-2xl font-black mt-2 leading-tight">${esc(r.question)}</h1>
+    </div>
+    <div class="flex-1 min-h-0 flex flex-col gap-3 mt-4">
+      ${r.options.map((o, i) => `
+        <button data-refl="${i}" class="tap flex-1 min-h-[3.5rem] rounded-2xl bg-gradient-to-br ${REFL_COLORS[i % REFL_COLORS.length]} px-4 text-left text-xl font-extrabold leading-tight shadow-lg">${esc(o)}</button>`).join('')}
+    </div>`;
+  }
+
+  function myChoiceChip() {
+    if (!S.my_answer) return `<div class="px-4 py-2 rounded-xl bg-white/10 text-slate-300 font-bold">${t('noAnswer')}</div>`;
+    const L = S.my_answer === 'left';
+    return `<div class="px-4 py-2 rounded-xl font-black ${L ? 'bg-indigo-500 text-white' : 'bg-amber-400 text-orange-950'}">${t('youChose', { side: L ? '◀ ' + t('left') : t('right') + ' ▶' })}</div>`;
+  }
+
+  function viewReveal() {
+    return `
+    <div class="flex-1 flex flex-col items-center justify-center text-center gap-6">
+      <div class="text-xs font-bold uppercase tracking-[.2em] text-amber-300">${t('scenario', { n: S.q_index + 1, total: S.q_total })} · ${esc(S.question.title)}</div>
+      <div class="text-6xl">💬</div>
+      <div class="text-3xl font-black leading-tight">${t('votingClosed')}</div>
+      ${myChoiceChip()}
+      <p class="text-slate-300 text-lg">${t('lookScreen')}</p>
+    </div>`;
+  }
+
+  function viewInsight() {
+    const r = S.result;
+    let big, sub, color;
+    if (!r) { big = '±0'; sub = t('lateJoin'); color = 'text-slate-300'; }
+    else if (r.kind === 'strong') { big = t('pts', { n: '+' + r.delta }); sub = t('strong') + (r.bonus ? t('speedBonus', { n: r.bonus }) : ''); color = 'text-emerald-300'; }
+    else if (r.kind === 'weak') { big = t('pts', { n: r.delta }); sub = t('weak'); color = 'text-red-400'; }
+    else { big = t('pts', { n: r.delta }); sub = t('none'); color = 'text-orange-300'; }
+    return `
+    <div class="flex-1 flex flex-col items-center justify-center text-center gap-5">
+      <div class="text-xs font-bold uppercase tracking-[.2em] text-amber-300">${t('scenario', { n: S.q_index + 1, total: S.q_total })} · ${esc(S.question.title)}</div>
+      <div class="pop text-7xl font-black tabular-nums ${color}">${big}</div>
+      <div class="text-lg text-slate-200 font-semibold">${sub}</div>
+      ${S.me.streak >= 2 ? `<div class="pop px-4 py-1.5 rounded-full bg-orange-500/25 ring-1 ring-orange-400/60 text-orange-100 font-black text-lg">${t('streak', { n: S.me.streak })}</div>` : ''}
+      <div class="rounded-3xl bg-white/5 ring-1 ring-white/10 px-8 py-5 w-full">
+        <div class="flex justify-around">
+          <div><div class="text-xs font-bold uppercase tracking-[.2em] text-slate-400">${t('score')}</div><div class="text-4xl font-black tabular-nums">${S.me.score}</div></div>
+          <div><div class="text-xs font-bold uppercase tracking-[.2em] text-slate-400">${t('rank')}</div><div class="text-4xl font-black tabular-nums">#${S.me.rank}<span class="text-lg text-slate-400">/${S.me.total}</span></div></div>
+        </div>
+      </div>
+      <p class="text-slate-400">${t('readInsight')}</p>
+    </div>`;
+  }
+
+  function viewFinal() {
+    const a = S.archetype || {};
+    const medal = S.me.rank === 1 ? '👑' : S.me.rank === 2 ? '🥈' : S.me.rank === 3 ? '🥉' : '🏅';
+    return `
+    <div class="flex-1 flex flex-col justify-center gap-5 text-center">
+      <div class="text-xs font-bold uppercase tracking-[.25em] text-amber-300">${t('finalResults')}</div>
+      <div class="pop text-6xl">${medal}</div>
+      <div class="text-5xl font-black">#${S.me.rank} <span class="text-2xl text-slate-400">${t('of', { total: S.me.total })}</span></div>
+      <div class="text-xl text-slate-300"><b class="text-white tabular-nums">${S.me.score}</b> ${t('trustPointsCap')} · ${t('transformative', { n: S.strong, total: S.q_total })}${S.best_streak >= 2 ? t('bestStreak', { n: S.best_streak }) : ''}</div>
+      <div class="rounded-3xl p-6 bg-gradient-to-br from-violet-600 via-indigo-600 to-sky-600 shadow-2xl shadow-indigo-900/50 rise" style="animation-delay:.3s">
+        <div class="text-xs font-bold uppercase tracking-[.25em] text-white/70">${t('archetypeLabel')}</div>
+        <div class="text-3xl font-black mt-2 leading-tight">${esc(a.name)}</div>
+        <p class="mt-3 text-white/90 leading-snug">${esc(a.desc)}</p>
+      </div>
+      <div class="rounded-2xl bg-white/5 ring-1 ring-white/10 p-4 text-slate-200">${t('reflectQ')}</div>
+    </div>`;
+  }
+
+  // ------------------------------------------------------------------ events
+  function bind() {
+    const f = $('joinForm');
+    if (f) {
+      const input = $('nameInput');
+      setTimeout(() => input.focus(), 50);
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        const n = input.value.replace(/\s+/g, ' ').trim().slice(0, 16);
+        if (!n) { input.focus(); return; }
+        name = n; joinMsg = ''; localStorage.setItem('lof_name', name);
+        render(); connect();
+      };
+    }
+    const nm = $('notMe');
+    if (nm) nm.onclick = () => { send({ type: 'leave' }); forget(''); };
+    document.querySelectorAll('[data-refl]').forEach((b) => {
+      b.onclick = () => {
+        if (!S || S.phase !== 'reflection' || S.reflection.my_vote != null || reflPending != null) return;
+        reflPending = Number(b.dataset.refl);
+        buzz(30);
+        if (!send({ type: 'reflect', option: reflPending })) { reflPending = null; probe(); return; }
+        render(false);
+      };
+    });
+    document.querySelectorAll('[data-side]').forEach((b) => {
+      b.onclick = () => {
+        if (!S || S.phase !== 'question' || S.my_answer || pending) return;
+        pending = { q: S.q_index, side: b.dataset.side };
+        buzz(30);
+        if (!send({ type: 'answer', side: pending.side })) { pending = null; probe(); return; }
+        render(false);
+      };
+    });
+  }
+
+  function tick() {
+    if (S && S.phase === 'reading') {
+      const r = $('rnum');
+      if (r) r.textContent = Math.max(1, Math.ceil((localDeadline - performance.now()) / 1000));
+      return;
+    }
+    if (!S || S.phase !== 'question') return;
+    const rem = Math.max(0, (localDeadline - performance.now()) / 1000);
+    const bar = $('tbar'), num = $('tnum');
+    if (bar) {
+      bar.style.width = (100 * rem / S.duration) + '%';
+      bar.className = 'h-full rounded-full ' + (rem <= 3 ? 'bg-red-500' : rem <= 7 ? 'bg-amber-400' : 'bg-emerald-400');
+    }
+    if (num) num.textContent = t('secs', { n: Math.ceil(rem) });
+  }
+  (function loop() { tick(); requestAnimationFrame(loop); })();
+
+  render();
+  connect();
+  if (!name) fetch('/api/info').then((r) => r.json()).then((i) => { if (!name && setLang(i.lang)) render(false); }).catch(() => { });
+})();
+</script>
+</body>
+</html>

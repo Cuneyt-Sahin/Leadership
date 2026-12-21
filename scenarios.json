@@ -1,0 +1,130 @@
+{
+  "scenarios": [
+    {
+      "title": { "en": "The Hero Trap", "tr": "Kahraman Tuzağı" },
+      "dilemma": {
+        "en": "A teammate is struggling with their part 1 day before the deadline. You can finish it faster yourself.",
+        "tr": "Teslimden 1 gün önce bir takım arkadaşın kendi kısmında zorlanıyor. Sen o işi daha hızlı bitirebilirsin."
+      },
+      "left": {
+        "text": { "en": "Take over and finish it tonight so the team gets an A.", "tr": "İşi devral ve bu gece bitir, takım A alsın." },
+        "strong": false, "tag": "over_helping"
+      },
+      "right": {
+        "text": { "en": "Spend 20 minutes pairing with them so they finish it.", "tr": "20 dakika onunla birlikte çalış, işi kendisi bitirsin." },
+        "strong": true, "tag": "coaching"
+      },
+      "insight": {
+        "en": "Doing their work saves today, but kills team ownership tomorrow.",
+        "tr": "Onun işini yapmak bugünü kurtarır ama yarın takımın sahiplenme duygusunu öldürür."
+      }
+    },
+    {
+      "title": { "en": "The Polite Silence", "tr": "Kibar Sessizlik" },
+      "dilemma": {
+        "en": "Everyone quickly agrees on a weak idea just to end the meeting early.",
+        "tr": "Toplantı erken bitsin diye herkes zayıf bir fikre hemen \"tamam\" diyor."
+      },
+      "left": {
+        "text": { "en": "Go with the majority to keep team harmony.", "tr": "Takım uyumu bozulmasın diye çoğunluğa uy." },
+        "strong": false, "tag": "groupthink"
+      },
+      "right": {
+        "text": { "en": "Pause and ask: 'What is the biggest risk with this idea?'", "tr": "Dur ve sor: \"Bu fikrin en büyük riski ne?\"" },
+        "strong": true, "tag": "challenger"
+      },
+      "insight": {
+        "en": "Real harmony welcomes disagreement; polite silence hides future failures.",
+        "tr": "Gerçek uyum farklı görüşlere yer açar; kibar sessizlik gelecekteki hataları saklar."
+      }
+    },
+    {
+      "title": { "en": "The Star Performer", "tr": "Yıldız Oyuncu" },
+      "dilemma": {
+        "en": "Your most talented teammate delivers great work, but interrupts and disrespects others in meetings.",
+        "tr": "En yetenekli takım arkadaşın harika iş çıkarıyor ama toplantılarda başkalarının sözünü kesiyor ve onlara saygısızlık ediyor."
+      },
+      "left": {
+        "text": { "en": "Ignore the attitude until the project ends. We need their skills.", "tr": "Proje bitene kadar tavrını görmezden gel. Onun becerilerine ihtiyacımız var." },
+        "strong": false, "tag": "passive"
+      },
+      "right": {
+        "text": { "en": "Address the behavior privately today, even if it slows them down.", "tr": "Bu davranışı bugün birebir konuş, onu yavaşlatsa bile." },
+        "strong": true, "tag": "culture"
+      },
+      "insight": {
+        "en": "What a leader tolerates becomes the team's new standard.",
+        "tr": "Liderin göz yumduğu şey, takımın yeni standardı olur."
+      }
+    },
+    {
+      "title": { "en": "The 2-Hour Crisis", "tr": "2 Saatlik Kriz" },
+      "dilemma": {
+        "en": "2 hours before the demo, a minor feature breaks. You don't have all the data yet.",
+        "tr": "Demoya 2 saat kala küçük bir özellik bozuluyor. Elinde henüz tüm bilgiler yok."
+      },
+      "left": {
+        "text": { "en": "Cut the minor feature now and ship a stable core.", "tr": "Küçük özelliği hemen çıkar, sağlam çekirdeği teslim et." },
+        "strong": true, "tag": "decisive"
+      },
+      "right": {
+        "text": { "en": "Delay everything until you have 100% certainty.", "tr": "%100 emin olana kadar her şeyi ertele." },
+        "strong": false, "tag": "cautious"
+      },
+      "insight": {
+        "en": "Reversible decisions need speed; waiting for perfection causes paralysis.",
+        "tr": "Geri alınabilir kararlar hız ister; mükemmeli beklemek insanı felç eder."
+      }
+    },
+    {
+      "title": { "en": "The Burnout Complaint", "tr": "Tükenmişlik Şikâyeti" },
+      "dilemma": {
+        "en": "Your team says: 'This workload is impossible, we are exhausted.'",
+        "tr": "Takımın diyor ki: \"Bu iş yükü imkânsız, çok yorulduk.\""
+      },
+      "left": {
+        "text": { "en": "Say: 'Stay positive! We got this, just push a little harder!'", "tr": "De ki: \"Pozitif kalın! Başaracağız, biraz daha zorlayın!\"" },
+        "strong": false, "tag": "toxic_positivity"
+      },
+      "right": {
+        "text": { "en": "Acknowledge the stress and cut the lowest-priority task together.", "tr": "Stresi kabul et ve en az önemli görevi birlikte listeden çıkarın." },
+        "strong": true, "tag": "realistic_optimism"
+      },
+      "insight": {
+        "en": "Toxic positivity ignores reality; real optimism combines honesty with action.",
+        "tr": "Zehirli pozitiflik gerçeği görmezden gelir; gerçek iyimserlik dürüstlüğü eylemle birleştirir."
+      }
+    },
+    {
+      "title": { "en": "The Impossible Request", "tr": "İmkânsız İstek" },
+      "dilemma": {
+        "en": "Your manager asks for a huge extra feature tonight with no extra time.",
+        "tr": "Yöneticin ek süre vermeden bu gece için büyük bir yeni özellik istiyor."
+      },
+      "left": {
+        "text": { "en": "Say 'Yes' immediately to show dedication and keep them happy.", "tr": "Bağlılığını göstermek ve onu mutlu etmek için hemen \"Evet\" de." },
+        "strong": false, "tag": "people_pleaser"
+      },
+      "right": {
+        "text": { "en": "Show the trade-off: 'We can do this if we delay Task X.'", "tr": "Bedelini göster: \"Bunu yapabiliriz ama X görevini ertelememiz gerekir.\"" },
+        "strong": true, "tag": "boundary_setter"
+      },
+      "insight": {
+        "en": "Saying yes to everything means saying no to quality and team trust.",
+        "tr": "Her şeye evet demek, kaliteye ve takım güvenine hayır demektir."
+      }
+    }
+  ],
+  "reflection": {
+    "question": {
+      "en": "Which habit will you try in your next group project?",
+      "tr": "Bir sonraki grup projende hangi alışkanlığı deneyeceksin?"
+    },
+    "options": [
+      { "en": "Coach instead of taking over", "tr": "İşi devralmak yerine koçluk yap" },
+      { "en": "Challenge polite silence", "tr": "Kibar sessizliği sorgula" },
+      { "en": "Address toxic behavior early", "tr": "Zehirli davranışa erken müdahale et" },
+      { "en": "Push back with clear trade-offs", "tr": "Bedelini net göstererek itiraz et" }
+    ]
+  }
+}

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEAD OR FOLD · Host</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } };</script>
+<style>
+  body { background: radial-gradient(ellipse at top, #1e1b4b 0%, #0b1020 45%, #020617 100%) fixed; }
+  @keyframes pop { 0% { transform: scale(.3); opacity: 0 } 70% { transform: scale(1.12); opacity: 1 } 100% { transform: scale(1) } }
+  .pop { animation: pop .45s cubic-bezier(.2, .9, .3, 1.3) both }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
+  .rise { animation: rise .5s ease-out both }
+  @keyframes grow { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+  .podium-grow { transform-origin: bottom; animation: grow .9s cubic-bezier(.2, .8, .2, 1) both }
+  @keyframes fall { to { transform: translate3d(var(--dx), 110vh, 0) rotate(900deg) } }
+  .confetti { position: fixed; top: -24px; width: 10px; height: 16px; z-index: 60; pointer-events: none; animation: fall linear forwards; border-radius: 2px }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0) } 50% { box-shadow: 0 0 70px 8px rgba(52, 211, 153, .5) } }
+  .glow { animation: glow 2s ease-in-out infinite }
+  @keyframes urgent { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.08) } }
+  .urgent { animation: urgent .5s ease-in-out infinite }
+  .bar { transition: width 1.1s cubic-bezier(.2, .8, .2, 1) }
+  .ring-track { transition: stroke-dashoffset .1s linear, stroke .3s }
+  .btn { transition: transform .1s, filter .15s } .btn:hover { filter: brightness(1.12) } .btn:active { transform: scale(.97) }
+  .btn:disabled { opacity: .35; pointer-events: none }
+</style>
+</head>
+<body class="text-slate-100 min-h-screen font-sans antialiased selection:bg-amber-400/40">
+
+<!-- PIN gate -->
+<div id="gate" class="hidden min-h-screen flex items-center justify-center p-6">
+  <form id="gateForm" class="w-full max-w-sm bg-white/5 ring-1 ring-white/10 rounded-3xl p-8 text-center space-y-5">
+    <div class="text-3xl font-black tracking-tight">LEAD <span class="text-amber-400">OR</span> FOLD</div>
+    <p id="gateText" class="text-slate-400"></p>
+    <input id="gatePin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"
+      class="w-full text-center text-3xl tracking-[.4em] font-bold bg-slate-900 rounded-2xl px-4 py-4 ring-1 ring-white/15 focus:outline-none focus:ring-2 focus:ring-amber-400">
+    <p id="gateErr" class="text-red-400 text-sm hidden"></p>
+    <button id="gateBtn" class="btn w-full bg-amber-400 text-slate-950 font-black text-xl rounded-2xl py-4"></button>
+  </form>
+</div>
+
+<!-- App -->
+<div id="app" class="hidden min-h-screen flex flex-col">
+  <header class="flex items-center justify-between gap-4 px-8 py-4 border-b border-white/10 bg-slate-950/40 backdrop-blur">
+    <div class="flex items-center gap-4">
+      <div class="text-2xl font-black tracking-tight">LEAD <span class="text-amber-400">OR</span> FOLD</div>
+      <span id="phaseChip" class="text-xs font-bold uppercase tracking-[.2em] px-3 py-1 rounded-full bg-white/10 text-slate-300"></span>
+    </div>
+    <div class="flex items-center gap-3 text-sm">
+      <span id="hdrProgress" class="font-bold text-slate-300 tabular-nums"></span>
+      <span id="hdrPlayers" class="font-bold px-3 py-1.5 rounded-full bg-white/10 tabular-nums"></span>
+      <span id="conn" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-slate-500" id="connDot"></span><span id="connTxt">…</span></span>
+      <div id="langSwitch" class="flex rounded-full bg-white/10 p-0.5 font-bold" title="Language / Dil">
+        <button data-lang="en" class="btn px-3 py-1 rounded-full">EN</button>
+        <button data-lang="tr" class="btn px-3 py-1 rounded-full">TR</button>
+      </div>
+      <button id="muteBtn" class="btn px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20"></button>
+      <button id="resetBtn" data-action="reset" class="btn px-3 py-1.5 rounded-full bg-white/10 hover:bg-red-500/40 font-semibold"></button>
+    </div>
+  </header>
+  <div id="notice" class="hidden bg-red-500/20 text-red-200 text-center py-2 text-sm"></div>
+  <main id="view" class="flex-1 px-8 py-6 flex flex-col"></main>
+</div>
+
+<script>
+(() => {
+  // ------------------------------------------------------------------ i18n
+  // Every on-screen string lives here. Scenario text comes from scenarios.json (en + tr).
+  const I18N = {
+    en: {
+      gateText: 'Host control panel. Enter the host PIN.', gateErr: 'Wrong PIN. Try again.', gateBtn: 'Open dashboard',
+      live: 'Live', reconnecting: 'Reconnecting…', muted: '🔇 Muted', sound: '🔊 Sound', soundTitle: 'Toggle sound (M)',
+      reset: '↺ Reset Game', resetTitle: 'Reset the game',
+      ph_lobby: 'Lobby', ph_reading: 'Read', ph_question: 'Voting', ph_reveal: 'Discussion', ph_insight: 'Insight', ph_final: 'Final', ph_reflection: 'Reflection',
+      progress: 'Scenario {n} / {total}', scenarios: '{n} scenarios',
+      scan: 'Scan to join', orOpen: 'or open', noSignup: 'No signup · just pick a nickname',
+      inRoom: 'Leaders in the room', waiting: 'Waiting for players to scan…', start: '▶ Start Game',
+      demo: '🤖 Demo / Test Mode', demoHint: '(+4 bots)', removeTitle: 'Click to remove',
+      tip: 'Tip: click a name to remove it · press <kbd class="px-1.5 py-0.5 rounded bg-white/10">Space</kbd> to advance',
+      left: 'LEFT', right: 'RIGHT', strongBadge: '✓ TRANSFORMATIVE CHOICE', vote1: '{n} vote', votes: '{n} votes',
+      scenarioOf: 'Scenario {n} of {total}', reading: '📖 Read carefully… Voting opens in {n}s',
+      answered: 'answered', close: '⏹ Close voting', noVotes: 'No votes',
+      noAnswer: "⏳ {n} didn't answer (−5 indecision penalty)",
+      discuss: '💬 Discuss', revealInsight: '💡 Reveal Insight', insight: '💡 Leadership insight',
+      top5: '🏆 Top 5 · Trust points', toPodium: '🏁 Final Podium', next: 'Next Scenario ▶',
+      bestLeader: 'BEST LEADER', pts: '{n} pts', finalResults: 'Final results', podiumTitle: 'The Leadership Podium',
+      avgScore: 'Class average trust score', avgSub: 'started at 100 · {n} players', ptsUnit: 'pts',
+      divided: 'Most divided question', toughest: 'Toughest call', toughestSub: 'only {pct} chose the transformative option',
+      strongRate: 'Transformative choices', strongRateSub: 'of all votes cast',
+      longestStreak: 'Longest streak', inARow: '🔥 {n} in a row',
+      reflectLabel: '🪞 Reflect', reflectQ: 'Which scenario made you change your mind?',
+      playAgain: '↺ Play again', startReflection: '🪞 Start Final Reflection',
+      reflHeader: '🪞 Final reflection · vote on your phone', voted: 'voted', backPodium: '🏆 Back to podium',
+      confirmReset: 'Reset the game? Scores go back to 100, bots are removed, and scenarios.json is reloaded.',
+      confirmKick: 'Remove "{name}" from the game?',
+    },
+    tr: {
+      gateText: 'Öğretmen paneli. PIN kodunu gir.', gateErr: 'Yanlış PIN. Tekrar dene.', gateBtn: 'Paneli aç',
+      live: 'Canlı', reconnecting: 'Yeniden bağlanıyor…', muted: '🔇 Sessiz', sound: '🔊 Ses', soundTitle: 'Sesi aç/kapat (M)',
+      reset: '↺ Oyunu Sıfırla', resetTitle: 'Oyunu sıfırla',
+      ph_lobby: 'Lobi', ph_reading: 'Okuma', ph_question: 'Oylama', ph_reveal: 'Tartışma', ph_insight: 'İçgörü', ph_final: 'Final', ph_reflection: 'Değerlendirme',
+      progress: 'Senaryo {n} / {total}', scenarios: '{n} senaryo',
+      scan: 'Katılmak için okut', orOpen: 'ya da şu adresi aç', noSignup: 'Kayıt yok · sadece bir takma ad seç',
+      inRoom: 'Salondaki liderler', waiting: 'Oyuncuların QR kodu okutması bekleniyor…', start: '▶ Oyunu Başlat',
+      demo: '🤖 Demo / Test Modu', demoHint: '(+4 bot)', removeTitle: 'Çıkarmak için tıkla',
+      tip: 'İpucu: çıkarmak için bir isme tıkla · ilerlemek için <kbd class="px-1.5 py-0.5 rounded bg-white/10">Space</kbd> tuşuna bas',
+      left: 'SOL', right: 'SAĞ', strongBadge: '✓ DÖNÜŞTÜRÜCÜ SEÇİM', vote1: '{n} oy', votes: '{n} oy',
+      scenarioOf: 'Senaryo {n} / {total}', reading: '📖 Dikkatlice oku… Oylama {n} sn sonra açılıyor',
+      answered: 'cevapladı', close: '⏹ Oylamayı kapat', noVotes: 'Oy yok',
+      noAnswer: '⏳ {n} kişi cevap vermedi (−5 kararsızlık cezası)',
+      discuss: '💬 Tartışın', revealInsight: '💡 İçgörüyü Göster', insight: '💡 Liderlik içgörüsü',
+      top5: '🏆 İlk 5 · Güven puanı', toPodium: '🏁 Final Podyumu', next: 'Sonraki Senaryo ▶',
+      bestLeader: 'EN İYİ LİDER', pts: '{n} puan', finalResults: 'Final sonuçları', podiumTitle: 'Liderlik Podyumu',
+      avgScore: 'Sınıfın ortalama güven puanı', avgSub: '100 ile başladı · {n} oyuncu', ptsUnit: 'puan',
+      divided: 'Sınıfı en çok bölen soru', toughest: 'En zor karar', toughestSub: 'dönüştürücü seçeneği sadece {pct} seçti',
+      strongRate: 'Dönüştürücü seçimler', strongRateSub: 'tüm oyların içinde',
+      longestStreak: 'En uzun seri', inARow: '🔥 Üst üste {n}',
+      reflectLabel: '🪞 Düşün', reflectQ: 'Hangi senaryo fikrini değiştirdi?',
+      playAgain: '↺ Tekrar oyna', startReflection: '🪞 Final Değerlendirmesini Başlat',
+      reflHeader: '🪞 Final değerlendirmesi · telefonundan oy ver', voted: 'oy verdi', backPodium: '🏆 Podyuma dön',
+      confirmReset: "Oyun sıfırlansın mı? Puanlar 100'e döner, botlar çıkarılır ve scenarios.json yeniden yüklenir.",
+      confirmKick: '"{name}" oyundan çıkarılsın mı?',
+    },
+  };
+  let lang = localStorage.getItem('lof_host_lang') || 'en';
+  const t = (k, v = {}) => String((I18N[lang] || I18N.en)[k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+  const pct = (n) => (lang === 'tr' ? `%${n}` : `${n}%`);
+
+  // ------------------------------------------------------------------ utils
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const BADGE_COLORS = ['bg-indigo-500/25 ring-indigo-400/40', 'bg-amber-500/25 ring-amber-400/40', 'bg-emerald-500/25 ring-emerald-400/40',
+    'bg-pink-500/25 ring-pink-400/40', 'bg-sky-500/25 ring-sky-400/40', 'bg-violet-500/25 ring-violet-400/40', 'bg-orange-500/25 ring-orange-400/40'];
+  const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+  // ------------------------------------------------------------------ sound (Web Audio, no files)
+  let actx = null;
+  let muted = localStorage.getItem('lof_muted') === '1';
+  function audio() {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  function tone(freq, start, dur, type = 'sine', gain = 0.15) {
+    const a = audio(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), tt = a.currentTime + start;
+    o.type = type; o.frequency.setValueAtTime(freq, tt);
+    g.gain.setValueAtTime(0.0001, tt);
+    g.gain.exponentialRampToValueAtTime(gain, tt + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, tt + dur);
+    o.connect(g).connect(a.destination); o.start(tt); o.stop(tt + dur + 0.05);
+  }
+  const SFX = {
+    tick() { tone(1046, 0, 0.09, 'square', 0.07); },
+    last() { tone(523, 0, 0.35, 'triangle', 0.18); },
+    pop() { tone(660, 0, 0.07, 'triangle', 0.07); tone(990, 0.05, 0.09, 'triangle', 0.06); },
+    start() { [392, 523.3].forEach((f, i) => tone(f, i * 0.09, 0.25, 'triangle', 0.12)); },
+    reveal() { [330, 440].forEach((f, i) => tone(f, i * 0.1, 0.3, 'sine', 0.12)); },
+    chime() { [880, 1108.7, 1318.5, 1760].forEach((f, i) => tone(f, i * 0.11, 0.9, 'sine', 0.12)); },
+    fanfare() {
+      const n = [[523.3, 0, .18], [523.3, .2, .12], [523.3, .34, .12], [659.3, .48, .3], [587.3, .8, .18], [659.3, 1.0, .18], [784, 1.2, .9]];
+      n.forEach(([f, s, d]) => { tone(f, s, d, 'sawtooth', 0.06); tone(f / 2, s, d, 'triangle', 0.08); });
+      [1046.5, 1318.5, 1568].forEach((f) => tone(f, 1.2, 1.2, 'sine', 0.05));
+    },
+  };
+  const play = (n) => { if (!muted) try { SFX[n](); } catch { } };
+  document.addEventListener('pointerdown', () => audio(), { once: true });
+  function renderMute() { $('muteBtn').textContent = muted ? t('muted') : t('sound'); $('muteBtn').title = t('soundTitle'); }
+  $('muteBtn').onclick = () => { muted = !muted; localStorage.setItem('lof_muted', muted ? '1' : '0'); renderMute(); if (!muted) play('pop'); };
+
+  // Static chrome (header, PIN gate) in the current language.
+  function renderChrome() {
+    document.documentElement.lang = lang;
+    $('gateText').textContent = t('gateText'); $('gateErr').textContent = t('gateErr'); $('gateBtn').textContent = t('gateBtn');
+    $('resetBtn').textContent = t('reset'); $('resetBtn').title = t('resetTitle');
+    $('langSwitch').querySelectorAll('[data-lang]').forEach((b) => {
+      b.className = 'btn px-3 py-1 rounded-full ' + (b.dataset.lang === lang ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white');
+    });
+    renderMute();
+  }
+  renderChrome();
+
+  // ------------------------------------------------------------------ join URL
+  let joinUrl = location.origin + '/';
+  fetch('/api/info').then((r) => r.json()).then((info) => {
+    const local = ['localhost', '127.0.0.1', '0.0.0.0', '[::1]'].includes(location.hostname);
+    if (info.public_url) joinUrl = info.public_url;
+    else if (local && info.lan_url) joinUrl = info.lan_url;
+    if (!S && info.lang && info.lang !== lang) { lang = info.lang; renderChrome(); }
+    if (S && S.phase === 'lobby') render(true);
+  }).catch(() => { });
+
+  // ------------------------------------------------------------------ PIN + socket
+  const params = new URLSearchParams(location.search);
+  let pin = params.get('pin') || sessionStorage.getItem('lof_pin') || '';
+  let ws = null, retry = 0, reconnectTimer = null, lastMsg = 0, connected = false;
+  let S = null;            // latest server state
+  let localDeadline = 0;   // performance.now() based
+  let lastKey = '', lastPhase = '', lastTickSec = -1;
+  const knownPlayers = new Set();
+
+  function showGate(err) {
+    $('app').classList.add('hidden'); $('gate').classList.remove('hidden');
+    $('gateErr').classList.toggle('hidden', !err); $('gatePin').value = ''; $('gatePin').focus();
+  }
+  $('gateForm').onsubmit = (e) => {
+    e.preventDefault(); pin = $('gatePin').value.trim(); if (!pin) return;
+    sessionStorage.setItem('lof_pin', pin); connect();
+  };
+
+  function setConn(ok) {
+    connected = ok;
+    $('connDot').className = 'w-2.5 h-2.5 rounded-full ' + (ok ? 'bg-emerald-400' : 'bg-red-500 animate-pulse');
+    $('connTxt').textContent = ok ? t('live') : t('reconnecting');
+  }
+
+  function connect() {
+    clearTimeout(reconnectTimer);
+    if (ws && ws.readyState <= 1) return;
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${proto}://${location.host}/ws/host?pin=${encodeURIComponent(pin)}`);
+    ws.onopen = () => { retry = 0; lastMsg = Date.now(); };
+    ws.onmessage = (ev) => {
+      lastMsg = Date.now();
+      const m = JSON.parse(ev.data);
+      if (m.type === 'auth_error') { ws.onclose = null; ws = null; sessionStorage.removeItem('lof_pin'); showGate(!!pin); return; }
+      if (m.type === 'state') {
+        sessionStorage.setItem('lof_pin', pin);
+        $('gate').classList.add('hidden'); $('app').classList.remove('hidden'); setConn(true);
+        onState(m);
+      }
+    };
+    ws.onclose = () => { setConn(false); scheduleReconnect(); };
+    ws.onerror = () => { try { ws.close(); } catch { } };
+  }
+  function scheduleReconnect() {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connect, Math.min(5000, 400 * 2 ** retry++));
+  }
+  function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+  setInterval(() => {
+    if (ws && ws.readyState === 1) {
+      send({ type: 'ping' });
+      if (Date.now() - lastMsg > 25000) { ws.onclose = null; ws.close(); setConn(false); connect(); }
+    }
+  }, 8000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (!ws || ws.readyState > 1)) connect(); });
+
+  if (pin) connect(); else showGate(false);
+
+  // ------------------------------------------------------------------ state handling
+  // reading + question share one screen, so the switch between them is not a "new view"
+  const viewGroup = (p) => (p === 'reading' || p === 'question' ? 'ask' : p);
+
+  function onState(s) {
+    const prev = S; S = s;
+    const langChanged = s.lang && s.lang !== lang;
+    if (langChanged) { lang = s.lang; localStorage.setItem('lof_host_lang', lang); renderChrome(); setConn(connected); }
+    if (s.phase === 'question' || s.phase === 'reading') localDeadline = performance.now() + s.remaining * 1000;
+    const key = viewGroup(s.phase) + ':' + s.q_index;
+    const changed = key !== lastKey;
+    if (s.phase !== lastPhase) {
+      if (s.phase === 'reading') play('pop');
+      if (s.phase === 'question') { play('start'); lastTickSec = -1; }
+      if (s.phase === 'reveal') play('reveal');
+      if (s.phase === 'insight') play('chime');
+      if (s.phase === 'final' && lastPhase !== 'reflection') { play('fanfare'); confetti(); }
+      if (s.phase === 'reflection') play('chime');
+      if (s.phase === 'lobby') knownPlayers.clear();
+    } else if (s.phase === 'lobby' && prev && s.players.length > prev.players.length) {
+      play('pop');
+    } else if (s.phase === 'reflection' && prev && prev.reflection && s.reflection.voted > prev.reflection.voted) {
+      play('pop');
+    }
+    lastKey = key; lastPhase = s.phase;
+    if (!changed && !langChanged && s.phase === 'reflection' && $('reflBars')) { patchReflection(s); return; }
+    render(changed);
+  }
+
+  function render(animate) {
+    const s = S; if (!s) return;
+    $('phaseChip').textContent = t('ph_' + s.phase);
+    $('hdrProgress').textContent = s.q_index >= 0 && !['final', 'lobby', 'reflection'].includes(s.phase)
+      ? t('progress', { n: s.q_index + 1, total: s.q_total }) : t('scenarios', { n: s.q_total });
+    $('hdrPlayers').textContent = `👥 ${s.players.length}`;
+    $('notice').classList.toggle('hidden', !s.notice); $('notice').textContent = s.notice || '';
+
+    const view = $('view');
+    const html = { lobby: viewLobby, reading: viewQuestion, question: viewQuestion, reveal: viewReveal, insight: viewInsight, final: viewFinal, reflection: viewReflection }[s.phase](s);
+    view.innerHTML = `<div class="flex-1 flex flex-col ${animate ? 'rise' : ''}">${html}</div>`;
+    view.querySelectorAll('[data-w]').forEach((el) => {
+      const w = el.dataset.w + '%';
+      if (animate) { el.style.width = '0%'; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = w; })); }
+      else el.style.width = w;
+    });
+    if (s.phase === 'lobby') s.players.forEach((p) => knownPlayers.add(p.id));
+    updateTimer();
+  }
+
+  // ------------------------------------------------------------------ views
+  function bigBtn(action, label, color, primary = false, disabled = false) {
+    return `<button data-action="${action}" ${primary ? 'data-primary' : ''} ${disabled ? 'disabled' : ''}
+      class="btn ${color} font-black text-2xl rounded-2xl px-8 py-5 shadow-xl">${label}</button>`;
+  }
+
+  function viewLobby(s) {
+    const host = joinUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const badges = s.players.map((p) => {
+      const isNew = !knownPlayers.has(p.id);
+      return `<button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" title="${t('removeTitle')}"
+        class="${isNew ? 'pop' : ''} ${BADGE_COLORS[hash(p.id) % BADGE_COLORS.length]} ring-1 px-5 py-3 rounded-2xl text-2xl font-bold hover:bg-red-500/40 hover:line-through transition ${p.connected ? '' : 'opacity-40'}">
+        ${p.bot ? '🤖 ' : ''}${esc(p.name)}</button>`;
+    }).join('');
+    return `
+    <div class="grid grid-cols-12 gap-10 flex-1 items-center">
+      <section class="col-span-12 lg:col-span-5 flex flex-col items-center text-center gap-5">
+        <div class="text-slate-400 uppercase tracking-[.35em] text-sm font-bold">${t('scan')}</div>
+        <div class="bg-white p-5 rounded-[2rem] shadow-2xl shadow-indigo-950/80">
+          <img src="/qr.svg?data=${encodeURIComponent(joinUrl)}" alt="QR" class="block" style="width:min(26rem,42vh);height:min(26rem,42vh)">
+        </div>
+        <div class="text-slate-400 text-lg">${t('orOpen')}</div>
+        <div class="text-4xl xl:text-5xl font-black tracking-tight text-amber-300 break-all">${esc(host)}</div>
+        <p class="text-slate-400 text-lg">${t('noSignup')}</p>
+      </section>
+      <section class="col-span-12 lg:col-span-7 flex flex-col gap-6 self-stretch justify-center">
+        <div>
+          <div class="text-slate-400 uppercase tracking-[.3em] text-sm font-bold">${t('inRoom')}</div>
+          <div class="text-[7rem] leading-none font-black tabular-nums">${s.players.length}</div>
+        </div>
+        <div class="flex flex-wrap gap-3 content-start min-h-[10rem] max-h-[42vh] overflow-auto p-1">
+          ${badges || `<div class="text-slate-500 text-2xl animate-pulse">${t('waiting')}</div>`}
+        </div>
+        <div class="flex flex-wrap gap-4 items-center pt-2">
+          ${bigBtn('start', t('start'), 'bg-emerald-400 text-emerald-950', true, s.players.length === 0)}
+          <button data-action="demo" class="btn bg-white/10 hover:bg-white/20 font-bold text-lg rounded-2xl px-6 py-5">${t('demo')} <span class="text-slate-400 font-medium">${t('demoHint')}</span></button>
+        </div>
+        <p class="text-slate-500 text-sm">${t('tip')}</p>
+      </section>
+    </div>`;
+  }
+
+  // Projector typography: large, high-contrast, scales with screen width.
+  function optionCard(side, text, o = {}) {
+    const L = side === 'left';
+    const grad = L ? 'from-indigo-600 to-blue-800' : 'from-amber-400 to-orange-500';
+    const txt = L ? 'text-white' : 'text-slate-950';
+    const st = o.state === 'strong' ? 'ring-[6px] ring-emerald-300 glow scale-[1.02] z-10' : o.state === 'weak' ? 'opacity-30 saturate-0 scale-[.97]' : '';
+    return `
+    <div class="relative rounded-[2rem] p-8 bg-gradient-to-br ${grad} ${txt} shadow-2xl transition-all duration-700 ${st} flex flex-col">
+      ${o.state === 'strong' ? `<div class="absolute -top-5 left-8 bg-emerald-300 text-emerald-950 font-black px-5 py-2 rounded-full text-lg shadow-lg pop">${t('strongBadge')}</div>` : ''}
+      <div class="flex items-center justify-between gap-4">
+        <span class="text-[clamp(1.4rem,1.9vw,2.2rem)] font-black tracking-[.25em]">${L ? '◀ ' + t('left') : t('right') + ' ▶'}</span>
+        ${o.pct != null ? `<span class="text-6xl font-black tabular-nums">${pct(o.pct)}</span>` : ''}
+      </div>
+      <p class="${o.compact ? 'text-[clamp(1.6rem,2.4vw,2.6rem)]' : 'text-[clamp(2rem,3.1vw,3.4rem)]'} font-extrabold leading-[1.15] mt-5 [text-wrap:balance]">${esc(text)}</p>
+      ${o.count != null ? `<div class="mt-auto pt-4 text-2xl font-bold">${t(o.count === 1 ? 'vote1' : 'votes', { n: o.count })}</div>` : ''}
+    </div>`;
+  }
+
+  function scenarioHeader(s, small = false) {
+    return `
+      <div class="inline-flex items-center gap-2 text-base font-black uppercase tracking-[.25em] text-amber-300">${t('scenarioOf', { n: s.q_index + 1, total: s.q_total })}</div>
+      <h1 class="${small ? 'text-5xl' : 'text-[clamp(2.8rem,4vw,4.5rem)]'} font-black tracking-tight mt-2 text-white">${esc(s.scenario.title)}</h1>
+      ${small ? '' : `<p class="text-[clamp(1.9rem,2.6vw,3rem)] font-semibold text-white mt-4 leading-snug max-w-[90rem] [text-wrap:balance]">${esc(s.scenario.dilemma)}</p>`}`;
+  }
+
+  function viewQuestion(s) {
+    const reading = s.phase === 'reading';
+    const done = s.expected ? Math.round(100 * s.answered / s.expected) : 0;
+    const footer = reading ? `
+      <div class="flex items-center justify-center gap-4 rounded-2xl bg-sky-400/15 ring-2 ring-sky-300/50 px-8 py-5 text-3xl font-black text-sky-100">
+        ${t('reading', { n: `<span id="readNum" class="tabular-nums text-white">${Math.ceil(s.remaining)}</span>` })}
+      </div>` : `
+      <div class="flex items-center gap-6">
+        <div class="text-4xl font-black tabular-nums whitespace-nowrap">${s.answered} <span class="text-slate-400">/ ${s.expected}</span> <span class="text-2xl font-bold text-slate-300">${t('answered')}</span></div>
+        <div class="flex-1 h-5 bg-white/10 rounded-full overflow-hidden"><div class="bar h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full" data-w="${done}"></div></div>
+        <button data-action="close" data-primary class="btn bg-white/10 hover:bg-white/20 font-bold text-lg rounded-2xl px-6 py-4">${t('close')}</button>
+      </div>`;
+    return `
+    <div class="flex items-start justify-between gap-10">
+      <div class="flex-1">${scenarioHeader(s)}</div>
+      <div id="timerBox" class="relative w-44 h-44 shrink-0 transition-opacity ${reading ? 'opacity-40' : ''}">
+        <svg viewBox="0 0 160 160" class="w-full h-full -rotate-90">
+          <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/>
+          <circle id="timerRing" class="ring-track" cx="80" cy="80" r="70" fill="none" stroke="#34d399" stroke-width="12" stroke-linecap="round"
+            stroke-dasharray="${2 * Math.PI * 70}" stroke-dashoffset="0"/>
+        </svg>
+        <div id="timerNum" class="absolute inset-0 flex items-center justify-center text-6xl font-black tabular-nums">${reading ? s.duration : Math.ceil(s.remaining)}</div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-8 flex-1 mt-8">${optionCard('left', s.scenario.left)}${optionCard('right', s.scenario.right)}</div>
+    <div class="mt-8">${footer}</div>`;
+  }
+
+  function distBar(d) {
+    if (!d.voted) return `<div class="h-20 rounded-2xl bg-white/5 flex items-center justify-center text-2xl text-slate-400 font-bold">${t('noVotes')}</div>`;
+    return `
+    <div class="h-20 rounded-2xl overflow-hidden flex bg-white/5 text-3xl font-black">
+      <div class="bar bg-gradient-to-r from-indigo-500 to-blue-600 flex items-center px-6 whitespace-nowrap overflow-hidden" data-w="${d.left_pct}">${d.left_pct >= 12 ? `${t('left')} ${pct(d.left_pct)}` : ''}</div>
+      <div class="bar bg-gradient-to-r from-amber-400 to-orange-500 text-orange-950 flex items-center justify-end px-6 whitespace-nowrap overflow-hidden" data-w="${d.right_pct}">${d.right_pct >= 12 ? `${t('right')} ${pct(d.right_pct)}` : ''}</div>
+    </div>
+    ${d.none ? `<div class="text-slate-400 text-lg mt-2">${t('noAnswer', { n: d.none })}</div>` : ''}`;
+  }
+
+  function viewReveal(s) {
+    const d = s.dist;
+    return `
+    ${scenarioHeader(s, true)}
+    <div class="mt-6">${distBar(d)}</div>
+    <div class="grid grid-cols-2 gap-8 mt-6">
+      ${optionCard('left', s.scenario.left, { pct: d.left_pct, count: d.left, compact: true })}
+      ${optionCard('right', s.scenario.right, { pct: d.right_pct, count: d.right, compact: true })}
+    </div>
+    <div class="mt-8 rounded-[2rem] border-2 border-yellow-300/60 bg-yellow-300/10 p-8 flex items-center justify-between gap-8">
+      <div>
+        <div class="uppercase text-yellow-300 tracking-[.3em] font-black text-sm">${t('discuss')}</div>
+        <div class="text-5xl font-black mt-3 leading-tight">${esc(s.discussion)}</div>
+      </div>
+      ${bigBtn('insight', t('revealInsight'), 'bg-yellow-300 text-yellow-950 shrink-0', true)}
+    </div>`;
+  }
+
+  function leaderRows(rows, withDelta) {
+    return rows.map((r, i) => `
+      <li class="flex items-center gap-4 rounded-2xl px-5 py-3 ${i === 0 ? 'bg-amber-300/15 ring-1 ring-amber-300/40' : 'bg-white/5'} rise" style="animation-delay:${i * 90}ms">
+        <span class="w-10 text-3xl font-black tabular-nums ${i === 0 ? 'text-amber-300' : 'text-slate-400'}">${r.rank}</span>
+        <span class="flex-1 text-2xl font-bold truncate">${r.bot ? '🤖 ' : ''}${esc(r.name)}</span>
+        ${r.streak >= 2 ? `<span class="text-lg font-black px-2.5 py-0.5 rounded-full bg-orange-500/25 text-orange-200 ring-1 ring-orange-400/50 whitespace-nowrap">🔥 ${r.streak}</span>` : ''}
+        ${withDelta && r.delta != null ? `<span class="text-lg font-bold ${r.delta >= 0 ? 'text-emerald-300' : 'text-red-400'}">${r.delta >= 0 ? '+' : ''}${r.delta}</span>` : ''}
+        <span class="text-2xl font-black tabular-nums w-16 text-right">${r.score}</span>
+      </li>`).join('');
+  }
+
+  function viewInsight(s) {
+    const d = s.dist, strong = s.strong_side;
+    const last = s.q_index + 1 >= s.q_total;
+    return `
+    <div class="grid grid-cols-12 gap-8 flex-1">
+      <div class="col-span-8 flex flex-col">
+        ${scenarioHeader(s, true)}
+        <div class="grid grid-cols-2 gap-8 mt-8">
+          ${optionCard('left', s.scenario.left, { pct: d.left_pct, state: strong === 'left' ? 'strong' : 'weak', compact: true })}
+          ${optionCard('right', s.scenario.right, { pct: d.right_pct, state: strong === 'right' ? 'strong' : 'weak', compact: true })}
+        </div>
+        <div class="mt-8 rounded-[2rem] bg-emerald-400/10 border-2 border-emerald-300/50 p-8 rise" style="animation-delay:.25s">
+          <div class="uppercase text-emerald-300 tracking-[.3em] font-black text-sm">${t('insight')}</div>
+          <div class="text-[2.6rem] font-black mt-3 leading-tight">${esc(s.insight)}</div>
+        </div>
+      </div>
+      <aside class="col-span-4 flex flex-col">
+        <div class="uppercase text-slate-400 tracking-[.3em] font-black text-sm">${t('top5')}</div>
+        <ol class="mt-4 space-y-3">${leaderRows(s.leaderboard, true)}</ol>
+        <div class="mt-auto pt-8 flex justify-end">
+          ${bigBtn('next', last ? t('toPodium') : t('next'), 'bg-emerald-400 text-emerald-950', true)}
+        </div>
+      </aside>
+    </div>`;
+  }
+
+  function viewFinal(s) {
+    const [p1, p2, p3] = s.podium;
+    const st = s.stats || {};
+    const place = (p, n, h, grad, delay) => p ? `
+      <div class="flex flex-col items-center w-72">
+        ${n === 1 ? `<div class="text-7xl pop" style="animation-delay:1.6s">👑</div><div class="text-amber-300 font-black tracking-[.3em] text-sm mb-1 rise" style="animation-delay:1.7s">${t('bestLeader')}</div>` : ''}
+        <div class="text-${n === 1 ? '4xl' : '3xl'} font-black text-center truncate max-w-full rise" style="animation-delay:${delay + .5}s">${esc(p.name)}</div>
+        <div class="text-xl font-bold text-slate-300 tabular-nums rise" style="animation-delay:${delay + .5}s">${t('pts', { n: p.score })}</div>
+        <div class="text-sm text-slate-400 mb-3 rise" style="animation-delay:${delay + .5}s">${esc(p.archetype)}</div>
+        <div class="podium-grow w-full ${h} rounded-t-3xl bg-gradient-to-b ${grad} flex justify-center pt-4 text-7xl font-black text-slate-950/70 shadow-2xl" style="animation-delay:${delay}s">${n}</div>
+      </div>` : '<div class="w-72"></div>';
+    const stat = (label, value, sub) => `
+      <div class="rounded-3xl bg-white/5 ring-1 ring-white/10 p-6">
+        <div class="uppercase text-slate-400 tracking-[.2em] font-bold text-xs">${label}</div>
+        <div class="text-3xl font-black mt-2 leading-tight">${value}</div>
+        ${sub ? `<div class="text-slate-400 mt-1">${sub}</div>` : ''}
+      </div>`;
+    return `
+    <div class="grid grid-cols-12 gap-8 flex-1">
+      <div class="col-span-8 flex flex-col">
+        <div class="text-center"><div class="text-sm font-black uppercase tracking-[.35em] text-amber-300">${t('finalResults')}</div>
+          <h1 class="text-6xl font-black tracking-tight mt-1">${t('podiumTitle')}</h1></div>
+        <div class="flex items-end justify-center gap-6 mt-auto pt-6">
+          ${place(p2, 2, 'h-48', 'from-slate-200 to-slate-400', .4)}
+          ${place(p1, 1, 'h-72', 'from-amber-200 to-amber-500', .8)}
+          ${place(p3, 3, 'h-32', 'from-orange-300 to-orange-700', 0)}
+        </div>
+      </div>
+      <aside class="col-span-4 flex flex-col gap-4">
+        ${stat(t('avgScore'), `${st.avg_score ?? '–'} <span class="text-lg text-slate-400">${t('ptsUnit')}</span>`, t('avgSub', { n: st.players ?? 0 }))}
+        ${st.most_divided ? stat(t('divided'), esc(st.most_divided.title), `${t('left')} ${pct(st.most_divided.left_pct)} · ${t('right')} ${pct(st.most_divided.right_pct)}`) : ''}
+        ${st.toughest ? stat(t('toughest'), esc(st.toughest.title), t('toughestSub', { pct: pct(st.toughest.strong_pct) })) : ''}
+        ${st.strong_rate != null ? stat(t('strongRate'), pct(st.strong_rate), t('strongRateSub')) : ''}
+        ${st.best_streak ? stat(t('longestStreak'), t('inARow', { n: st.best_streak.streak }), esc(st.best_streak.name)) : ''}
+        ${s.leaderboard.length ? `<ol class="text-slate-300 space-y-1 text-lg">${s.leaderboard.map((r) => `<li class="flex justify-between"><span>${r.rank}. ${esc(r.name)}</span><span class="tabular-nums">${r.score}</span></li>`).join('')}</ol>` : ''}
+      </aside>
+    </div>
+    <div class="mt-8 rounded-[2rem] border-2 border-violet-300/50 bg-violet-400/10 p-7 flex items-center justify-between gap-8 rise" style="animation-delay:2s">
+      <div>
+        <div class="uppercase text-violet-300 tracking-[.3em] font-black text-sm">${t('reflectLabel')}</div>
+        <div class="text-4xl font-black mt-2">${t('reflectQ')}</div>
+      </div>
+      <div class="flex items-center gap-4 shrink-0">
+        <button data-action="reset" class="btn bg-white/10 hover:bg-white/20 font-bold text-lg rounded-2xl px-6 py-4">${t('playAgain')}</button>
+        ${bigBtn('reflect', t('startReflection'), 'bg-violet-300 text-violet-950', true)}
+      </div>
+    </div>`;
+  }
+
+  const REFL_COLORS = ['from-emerald-400 to-teal-400', 'from-sky-400 to-indigo-400', 'from-pink-400 to-rose-400', 'from-amber-300 to-orange-400'];
+
+  function viewReflection(s) {
+    const r = s.reflection;
+    const max = Math.max(1, ...r.options.map((o) => o.count));
+    const rows = r.options.map((o, i) => `
+      <div class="rise" style="animation-delay:${i * 120}ms">
+        <div class="flex items-baseline justify-between gap-6">
+          <div class="text-[clamp(1.6rem,2.3vw,2.6rem)] font-extrabold text-white"><span class="text-slate-400 mr-3">${i + 1}</span>${esc(o.text)}</div>
+          <div class="text-3xl font-black tabular-nums whitespace-nowrap"><span id="reflPct${i}">${pct(o.pct)}</span> <span id="reflCnt${i}" class="text-xl text-slate-400 font-bold">(${o.count})</span></div>
+        </div>
+        <div class="mt-3 h-14 rounded-2xl bg-white/10 overflow-hidden">
+          <div id="reflBar${i}" class="bar h-full rounded-2xl bg-gradient-to-r ${REFL_COLORS[i % REFL_COLORS.length]}" data-w="${Math.round(100 * o.count / max)}"></div>
+        </div>
+      </div>`).join('');
+    return `
+    <div class="text-center">
+      <div class="text-sm font-black uppercase tracking-[.35em] text-violet-300">${t('reflHeader')}</div>
+      <h1 class="text-[clamp(2.6rem,3.8vw,4.2rem)] font-black tracking-tight mt-2 [text-wrap:balance]">${esc(r.question)}</h1>
+    </div>
+    <div id="reflBars" class="flex flex-col gap-7 mt-10 max-w-[100rem] w-full mx-auto">${rows}</div>
+    <div class="mt-auto pt-8 flex items-center justify-between">
+      <div class="text-4xl font-black tabular-nums"><span id="reflVoted">${r.voted}</span> <span class="text-slate-400">/ ${r.total}</span> <span class="text-2xl font-bold text-slate-300">${t('voted')}</span></div>
+      <div class="flex gap-4">
+        <button data-action="podium" class="btn bg-white/10 hover:bg-white/20 font-bold text-lg rounded-2xl px-6 py-4">${t('backPodium')}</button>
+        <button data-action="reset" class="btn bg-white/10 hover:bg-white/20 font-bold text-lg rounded-2xl px-6 py-4">${t('playAgain')}</button>
+      </div>
+    </div>`;
+  }
+
+  // Live update without re-rendering, so the bars animate smoothly between votes.
+  function patchReflection(s) {
+    const r = s.reflection;
+    const max = Math.max(1, ...r.options.map((o) => o.count));
+    r.options.forEach((o, i) => {
+      const bar = $('reflBar' + i); if (!bar) return;
+      bar.style.width = Math.round(100 * o.count / max) + '%';
+      $('reflPct' + i).textContent = pct(o.pct);
+      $('reflCnt' + i).textContent = `(${o.count})`;
+    });
+    $('reflVoted').textContent = r.voted;
+  }
+
+  // ------------------------------------------------------------------ timer loop
+  function updateTimer() {
+    if (S && S.phase === 'reading') {
+      const n = $('readNum');
+      if (n) n.textContent = Math.max(1, Math.ceil((localDeadline - performance.now()) / 1000));
+      return;
+    }
+    if (!S || S.phase !== 'question') return;
+    const ring = $('timerRing'), num = $('timerNum'), box = $('timerBox');
+    if (!ring) return;
+    const rem = Math.max(0, (localDeadline - performance.now()) / 1000);
+    const frac = rem / S.duration;
+    const C = 2 * Math.PI * 70;
+    ring.setAttribute('stroke-dashoffset', String(C * (1 - frac)));
+    ring.setAttribute('stroke', rem <= 3 ? '#f87171' : rem <= 7 ? '#fbbf24' : '#34d399');
+    const sec = Math.ceil(rem);
+    num.textContent = sec;
+    num.classList.toggle('text-red-400', rem <= 3);
+    box.classList.toggle('urgent', rem <= 3 && rem > 0);
+    if (sec !== lastTickSec) {
+      if (sec <= 3 && sec >= 1 && lastTickSec !== -1) play('tick');
+      if (sec === 0 && lastTickSec > 0) play('last');
+      lastTickSec = sec;
+    }
+  }
+  (function loop() { updateTimer(); requestAnimationFrame(loop); })();
+
+  // ------------------------------------------------------------------ input
+  document.addEventListener('click', (e) => {
+    const l = e.target.closest('[data-lang]');
+    if (l) { send({ action: 'lang', lang: l.dataset.lang }); return; }
+    const a = e.target.closest('[data-action]');
+    if (a) {
+      const action = a.dataset.action;
+      if (action === 'reset' && !confirm(t('confirmReset'))) return;
+      audio();
+      send({ action });
+      return;
+    }
+    const k = e.target.closest('[data-kick]');
+    if (k && confirm(t('confirmKick', { name: k.dataset.name }))) send({ action: 'kick', player_id: k.dataset.kick });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.repeat) return;
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight' || e.key === 'PageDown') {
+      const b = document.querySelector('[data-primary]:not([disabled])');
+      if (b) { e.preventDefault(); b.click(); }
+    }
+    if (e.key === 'm') $('muteBtn').click();
+  });
+
+  // ------------------------------------------------------------------ confetti
+  function confetti() {
+    const colors = ['#fbbf24', '#34d399', '#818cf8', '#f472b6', '#38bdf8', '#fb923c', '#ffffff'];
+    for (let i = 0; i < 160; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.setProperty('--dx', (Math.random() * 200 - 100) + 'px');
+      c.style.animationDuration = 2.8 + Math.random() * 3 + 's';
+      c.style.animationDelay = Math.random() * 1.8 + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 8000);
+    }
+  }
+})();
+</script>
+</body>
+</html>
