@@ -135,23 +135,6 @@ ARCHETYPES = {
     },
 }
 
-PROMPTS = {
-    "en": {
-        "none": "Nobody voted! Which option feels more natural, and why?",
-        "all": "Everyone chose {side}! Who can argue for {other}?",
-        "tie": "A perfect split! One volunteer from each side: defend your choice.",
-        "minority": "Ask the minority ({side}, {pct}%): Why did you choose this?",
-        "left": "LEFT", "right": "RIGHT",
-    },
-    "tr": {
-        "none": "Kimse oy vermedi! Hangi seçenek daha doğal geliyor, neden?",
-        "all": "Herkes {side} dedi! Kim {other} seçeneğini savunabilir?",
-        "tie": "Tam yarı yarıya! Her taraftan bir gönüllü: seçimini savun.",
-        "minority": "Azınlığa sor ({side}, %{pct}): Neden bunu seçtin?",
-        "left": "SOL", "right": "SAĞ",
-    },
-}
-
 
 def loc(value, lang: str) -> str:
     """Text in scenarios.json can be a plain string or {"en": "...", "tr": "..."}."""
@@ -425,21 +408,6 @@ class Game:
         self.dist = {"left": left, "right": right, "voted": voted, "none": no_answer,
                      "left_pct": left_pct, "right_pct": right_pct}
 
-    def _discussion_prompt(self) -> str:
-        d = self.dist
-        if self.scenario().get("discussion"):
-            return self.t(self.scenario()["discussion"])
-        p = PROMPTS[self.lang]
-        if d["voted"] == 0:
-            return p["none"]
-        if d["left"] == 0 or d["right"] == 0:
-            side, other = ("left", "right") if d["left"] else ("right", "left")
-            return p["all"].format(side=p[side], other=p[other])
-        if d["left"] == d["right"]:
-            return p["tie"]
-        side, pct = ("left", d["left_pct"]) if d["left"] < d["right"] else ("right", d["right_pct"])
-        return p["minority"].format(side=p[side], pct=pct)
-
     def reveal_insight(self) -> None:
         if self.phase != "reveal":
             return
@@ -607,7 +575,8 @@ class Game:
             st["expected"] = len(self.eligible & set(self.players))
         if self.phase in ("reveal", "insight"):
             st["dist"] = self.dist
-            st["discussion"] = self._discussion_prompt()
+            # Optional custom prompt; host.html builds the default one from the vote split.
+            st["discussion"] = self.t(self.scenario().get("discussion") or "")
         if self.phase == "insight":
             st["strong_side"] = self.strong_side()
             st["insight"] = self.t(self.scenario()["insight"])

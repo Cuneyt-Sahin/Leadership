@@ -79,6 +79,8 @@ Edit `scenarios.json`. It holds `"scenarios"` (the list) and `"reflection"` (the
 }
 ```
 
+The optional `discussion` text replaces the automatic host prompt when the class is split. With no votes or a unanimous vote, the automatic message always shows.
+
 Every text can be `{"en": ..., "tr": ...}` or a plain string. If the Turkish text is missing, the English one is shown. On-screen interface text lives in the `I18N` table at the top of the script in `static/host.html` and `static/player.html`.
 
 Changes load on server restart or when you click **Reset Game**. If the file has an error, the dashboard shows it and keeps the old scenarios.
