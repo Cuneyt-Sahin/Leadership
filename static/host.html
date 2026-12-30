@@ -6,7 +6,7 @@
 <title>LEAD OR FOLD · Host</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
 <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } } };</script>
 <style>
   body { background: radial-gradient(ellipse at top, #1e1b4b 0%, #0b1020 45%, #020617 100%) fixed; }
@@ -82,17 +82,20 @@
       inRoom: 'Leaders in the room', waiting: 'Waiting for players to scan…', start: '▶ Start Game',
       demo: '🤖 Demo / Test Mode', demoHint: '(+4 bots)', removeTitle: 'Click to remove',
       tip: 'Tip: click a name to remove it · press <kbd class="px-1.5 py-0.5 rounded bg-white/10">Space</kbd> to advance',
+      step1: 'Scan', step1Txt: 'Point your phone at the QR code on the game screen.',
+      step2: 'Choose', step2Txt: 'Read the scenario and pick your move. Trust your judgment.',
+      step3: 'Compare', step3Txt: 'See what the class chose and defend your answer.',
       left: 'LEFT', right: 'RIGHT', strongBadge: '✓ TRANSFORMATIVE CHOICE', vote1: '{n} vote', votes: '{n} votes',
       scenarioOf: 'Scenario {n} of {total}', reading: '📖 Read carefully… Voting opens in {n}s',
       answered: 'answered', close: '⏹ Close voting', noVotes: 'No votes',
       noAnswer: "⏳ {n} didn't answer (−5 indecision penalty)",
-      tagNone: 'NO VOTES', msgNone: "No votes yet. Let's reveal and move on.",
-      tagAll: 'UNANIMOUS', msgAll: "Everyone chose {side}! No split here — let's reveal.",
+      tagNone: 'NO VOTES', msgNone: "No votes yet. Let's see the answer and move on.",
+      tagAll: 'UNANIMOUS', msgAll: "Everyone chose {side}! No split here, so let's see the answer.",
       tagFew: 'QUICK ASK', msgFew1: "1 person picked {side}. Ask: 'Why {side}?'", msgFew: "{n} people picked {side}. Ask: 'Why {side}?'",
       tagSplit: 'BIG SPLIT', msgSplit: "Big split! Ask one from each side: 'Why?'",
       react0: 'Plot twist! {pct} got this one.', react100: 'Nailed it! {pct} picked the strong move.',
       reactLow: 'Tricky one! Only {pct} picked the strong move.', reactHigh: '{pct} picked the strong move.',
-      revealInsight: '💡 Reveal Insight', insight: '💡 Leadership insight',
+      revealInsight: '💡 Show the Answer', insight: '💡 Leadership insight',
       top5: '🏆 Top 5 · Trust points', toPodium: '🏁 Final Podium', next: 'Next Scenario ▶',
       bestLeader: 'BEST LEADER', pts: '{n} pts', finalResults: 'Final results', podiumTitle: 'The Leadership Podium',
       avgScore: 'Class average trust score', avgSub: 'started at 100 · {n} players', ptsUnit: 'pts',
@@ -115,17 +118,20 @@
       inRoom: 'Salondaki liderler', waiting: 'Oyuncuların QR kodu okutması bekleniyor…', start: '▶ Oyunu Başlat',
       demo: '🤖 Demo / Test Modu', demoHint: '(+4 bot)', removeTitle: 'Çıkarmak için tıkla',
       tip: 'İpucu: çıkarmak için bir isme tıkla · ilerlemek için <kbd class="px-1.5 py-0.5 rounded bg-white/10">Space</kbd> tuşuna bas',
+      step1: 'Okut', step1Txt: 'Telefonunu oyun ekranındaki QR koda tut.',
+      step2: 'Seç', step2Txt: 'Senaryoyu oku ve hamleni seç. Kendi kararına güven.',
+      step3: 'Karşılaştır', step3Txt: 'Sınıfın ne seçtiğini gör ve cevabını savun.',
       left: 'SOL', right: 'SAĞ', strongBadge: '✓ DÖNÜŞTÜRÜCÜ SEÇİM', vote1: '{n} oy', votes: '{n} oy',
       scenarioOf: 'Senaryo {n} / {total}', reading: '📖 Dikkatlice oku… Oylama {n} sn sonra açılıyor',
       answered: 'cevapladı', close: '⏹ Oylamayı kapat', noVotes: 'Oy yok',
       noAnswer: '⏳ {n} kişi cevap vermedi (−5 kararsızlık cezası)',
-      tagNone: 'OY YOK', msgNone: 'Henüz oy yok. Açıklayıp devam edelim.',
-      tagAll: 'OY BİRLİĞİ', msgAll: 'Herkes {side} dedi! Bölünme yok, hadi açıklayalım.',
+      tagNone: 'OY YOK', msgNone: 'Henüz oy yok. Cevaba bakıp devam edelim.',
+      tagAll: 'OY BİRLİĞİ', msgAll: 'Herkes {side} dedi! Bölünme yok, hadi cevaba bakalım.',
       tagFew: 'KISA SORU', msgFew1: "1 kişi {side} dedi. Sor: 'Neden {side}?'", msgFew: "{n} kişi {side} dedi. Sor: 'Neden {side}?'",
       tagSplit: 'BÜYÜK BÖLÜNME', msgSplit: "Sınıf bölündü! Her taraftan birine sor: 'Neden?'",
       react0: 'Ters köşe! Bunu bilenler: {pct}.', react100: 'Harika! Güçlü hamleyi seçenler: {pct}.',
       reactLow: 'Zor soru! Güçlü hamleyi seçenler sadece {pct}.', reactHigh: 'Güçlü hamleyi seçenler: {pct}.',
-      revealInsight: '💡 İçgörüyü Göster', insight: '💡 Liderlik içgörüsü',
+      revealInsight: '💡 Cevabı Göster', insight: '💡 Liderlik içgörüsü',
       top5: '🏆 İlk 5 · Güven puanı', toPodium: '🏁 Final Podyumu', next: 'Sonraki Senaryo ▶',
       bestLeader: 'EN İYİ LİDER', pts: '{n} puan', finalResults: 'Final sonuçları', podiumTitle: 'Liderlik Podyumu',
       avgScore: 'Sınıfın ortalama güven puanı', avgSub: '100 ile başladı · {n} oyuncu', ptsUnit: 'puan',
@@ -320,6 +326,19 @@
       class="btn ${color} font-black text-2xl rounded-2xl px-8 py-5 shadow-xl">${label}</button>`;
   }
 
+  // "How to play" strip: 1 Scan · 2 Choose · 3 Compare (same colors as the slide).
+  function howToPlay() {
+    const steps = [['step1', '#f6b23c'], ['step2', '#7fc8b4'], ['step3', '#f2917a']];
+    return `
+        <div class="grid grid-cols-3 gap-4 rounded-2xl bg-slate-900/80 ring-1 ring-white/10 px-6 py-4">
+          ${steps.map(([k, c], i) => `
+          <div>
+            <div class="font-bold leading-none text-[clamp(1.5rem,2vw,2.1rem)]" style="font-family:Oswald,Inter,sans-serif;color:${c}">${i + 1} · ${t(k)}</div>
+            <p class="text-slate-200 text-[clamp(.9rem,1vw,1.1rem)] leading-snug mt-1.5">${t(k + 'Txt')}</p>
+          </div>`).join('')}
+        </div>`;
+  }
+
   function viewLobby(s) {
     const host = joinUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
     const badges = s.players.map((p) => {
@@ -344,10 +363,11 @@
           <div class="text-slate-400 uppercase tracking-[.3em] text-sm font-bold">${t('inRoom')}</div>
           <div class="text-[7rem] leading-none font-black tabular-nums">${s.players.length}</div>
         </div>
-        <div class="flex flex-wrap gap-3 content-start min-h-[10rem] max-h-[42vh] overflow-auto p-1">
+        <div class="flex flex-wrap gap-3 content-start min-h-[8rem] max-h-[32vh] overflow-auto p-1">
           ${badges || `<div class="text-slate-500 text-2xl animate-pulse">${t('waiting')}</div>`}
         </div>
-        <div class="flex flex-wrap gap-4 items-center pt-2">
+        ${howToPlay()}
+        <div class="flex flex-wrap gap-4 items-center">
           ${bigBtn('start', t('start'), 'bg-emerald-400 text-emerald-950', true, s.players.length === 0)}
           <button data-action="demo" class="btn bg-white/10 hover:bg-white/20 font-bold text-lg rounded-2xl px-6 py-5">${t('demo')} <span class="text-slate-400 font-medium">${t('demoHint')}</span></button>
         </div>

@@ -51,8 +51,8 @@ DEFAULT_REFLECTION = {
     "options": [
         {"en": "Coach instead of taking over", "tr": "İşi devralmak yerine koçluk yap"},
         {"en": "Challenge polite silence", "tr": "Kibar sessizliği sorgula"},
-        {"en": "Address toxic behavior early", "tr": "Zehirli davranışa erken müdahale et"},
-        {"en": "Push back with clear trade-offs", "tr": "Bedelini net göstererek itiraz et"},
+        {"en": "Stop rude behavior early", "tr": "Kaba davranışı erken durdur"},
+        {"en": "Explain the cost before saying yes", "tr": "Evet demeden önce bedelini açıkla"},
     ],
 }
 

@@ -44,7 +44,7 @@ Run **only one instance or worker**, because the game state lives in memory. On 
 
 ## Game flow (host)
 
-Lobby → **Start Game** → Reading (4 s, buttons locked) → Voting (18 s timer) → Vote distribution + discussion prompt → **Reveal Insight** (scores update, top 5 leaderboard with 🔥 streaks) → **Next Scenario** … → Final podium and class stats → **Start Final Reflection** (live poll on habits, bots vote too) → Play again.
+Lobby → **Start Game** → Reading (4 s, buttons locked) → Voting (18 s timer) → Vote distribution + discussion prompt → **Show the Answer** (scores update, top 5 leaderboard with 🔥 streaks) → **Next Scenario** … → Final podium and class stats → **Start Final Reflection** (live poll on habits, bots vote too) → Play again.
 
 - **Language:** the **EN / TR** switch in the host header changes the language for everyone, phones included. It works at any time, even mid-game. The default is English.
 - `Space`, `Enter` or `→` triggers the main button, so a presentation clicker works. Press `M` to mute.
