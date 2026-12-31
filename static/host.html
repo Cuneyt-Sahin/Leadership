@@ -45,7 +45,7 @@
 </div>
 
 <!-- App -->
-<div id="app" class="hidden h-[100dvh] flex flex-col overflow-hidden">
+<div id="app" class="hidden min-h-screen flex flex-col">
   <header class="flex items-center justify-between gap-4 px-8 py-4 border-b border-white/10 bg-slate-950/40 backdrop-blur">
     <div class="flex items-center gap-4">
       <div class="text-2xl font-black tracking-tight">LEAD <span class="text-amber-400">OR</span> FOLD</div>
@@ -64,7 +64,7 @@
     </div>
   </header>
   <div id="notice" class="hidden bg-red-500/20 text-red-200 text-center py-2 text-sm"></div>
-  <main id="view" class="flex-1 min-h-0 px-8 py-6 flex flex-col overflow-auto"></main>
+  <main id="view" class="flex-1 px-8 py-6 flex flex-col"></main>
 </div>
 
 <script>
@@ -318,31 +318,7 @@
     });
     if (s.phase === 'lobby') s.players.forEach((p) => knownPlayers.add(p.id));
     updateTimer();
-    fitView();
   }
-
-  // Shrink the whole view when it is taller than the screen (small laptops, 720p projectors),
-  // so nothing is cut off and the page never needs scrolling.
-  function fitView() {
-    const view = $('view'), w = view.firstElementChild;
-    if (!w) return;
-    const cs = getComputedStyle(view);
-    const avail = view.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const fits = (z) => {
-      w.style.zoom = z === 1 ? '' : String(z);
-      w.style.flex = 'none';
-      const ok = w.getBoundingClientRect().height <= avail + 1;
-      w.style.flex = '';
-      return ok;
-    };
-    if (fits(1)) return;
-    let lo = 0.5, hi = 1;  // largest zoom that still fits
-    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
-    fits(lo);
-  }
-  let fitTimer;
-  window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitView, 80); });
-  document.fonts?.ready.then(fitView);
 
   // ------------------------------------------------------------------ views
   function bigBtn(action, label, color, primary = false, disabled = false) {
